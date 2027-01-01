@@ -1,9 +1,11 @@
 import cors from "cors";
 import express from "express";
 import { authRoutes } from "./routes/auth.js";
+import { checkRoutes } from "./routes/checks.js";
+import { createMemoryCheckStore } from "./store/checks.js";
 import { createMemoryStore } from "./store/users.js";
 
-export function createApp({ store, authRateLimit, clientUrl, trustProxy } = {}) {
+export function createApp({ store, checkStore, authRateLimit, clientUrl, trustProxy } = {}) {
   const app = express();
   app.disable("x-powered-by");
 
@@ -51,6 +53,7 @@ export function createApp({ store, authRateLimit, clientUrl, trustProxy } = {}) 
   app.use(express.json({ limit: "256kb" }));
 
   const users = store || createMemoryStore();
+  const checks = checkStore || createMemoryCheckStore();
 
   app.get("/health", (req, res) => {
     res.json({ status: "ok" });
@@ -61,6 +64,7 @@ export function createApp({ store, authRateLimit, clientUrl, trustProxy } = {}) 
   });
 
   app.use("/api/auth", authRoutes(users, { authRateLimit }));
+  app.use("/api/checks", checkRoutes(users, checks));
 
   // Unknown paths still answer JSON, so the client never gets an HTML
   // error page it can't show.
